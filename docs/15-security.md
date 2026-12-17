@@ -90,7 +90,7 @@ against what this app actually does rather than upgraded reflexively:
 | Advisory | Requires | Present here? |
 |---|---|---|
 | `postcss` XSS + arbitrary `.map` read via `sourceMappingURL` | Attacker-influenced CSS processed at build | **No.** No `postcss.config`, and the only CSS is `web/app/globals.css`, which we wrote. Build-time, not runtime — an attacker would need commit access, at which point postcss is not the problem |
-| `next` moderate | Server Actions / middleware / rewrites / i18n | **No.** Zero `use server`, no `middleware.ts`, no rewrites, no i18n |
+| `next` moderate | Server Actions / middleware / rewrites / i18n | **Superseded, 2026-12-17.** `middleware.ts` now exists (nonce CSP), so the "no middleware" argument stopped holding, and by then `npm audit` listed critical `next` advisories as well (image optimisation, Edge-runtime header exposure, SSG/ISR cache poisoning). Next 15.5.31 fixes all of them within the same major, so it was taken: the decision rule above -- take a fix that costs nothing -- applied once it was available on 15.x |
 
 Both target code paths that do not exist here. Deferred with the reasoning
 recorded, and revisited when Next 16 is taken for its own reasons — a major
