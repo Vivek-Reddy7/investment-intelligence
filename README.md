@@ -10,6 +10,8 @@ name took seventeen phases to settle.*
 Screen company fundamentals **as of any past date**, using only the figures
 that were known on that date.
 
+**Live:** [investment-intelligence-one-ivory.vercel.app](https://investment-intelligence-one-ivory.vercel.app) · health: [`/api/v1/health`](https://investment-intelligence-one-ivory.vercel.app/api/v1/health)
+
 The free screeners we surveyed apply today's data to today's universe. When a
 company restates a figure they overwrite it, and when a company delists they drop it —
 so neither can answer *"what would this screen have returned in March 2023?"*
@@ -225,24 +227,26 @@ and why — including what turned out to be wrong.
 
 ## Status
 
-**Tiers 1 and 2 complete except deployment** — phases 1–11 and 13–18. The
-platform runs locally end to end: ingestion, metrics, screening, accounts,
-alerts, observability, data-quality checks, plus the local research layer
-above.
+**Deployed on 2026-12-17** on free tiers: Neon Postgres (US East 1), Vercel
+Hobby, and the GitHub Actions `ingest` cron writing to Neon nightly. Phases
+1–11 and 13–18 are done; Phase 12's remaining exit checks are listed in
+[ROADMAP.md](ROADMAP.md).
 
-The repository is public. Every push runs [`ci`](.github/workflows/ci.yml):
-Python tests against a real PostgreSQL with an 80% coverage floor, a
-dependency audit, the web app, and an API contract check. The nightly
-[`ingest`](.github/workflows/ingest.yml) workflow runs on schedule, but until
-deployment is wired there is no `DATABASE_URL` secret, so it exits with a
-notice instead of failing. **A green ingest run today means "skipped", not
-"ingested".**
+Try the wedge on the live site: net profit margin ≥ 10% for FY2022 returns
+**no companies as of 1 June 2022** and **four as of 1 September 2022**,
+because the 20-F annual reports were filed in between. Same query, same
+data, two different and both correct answers.
 
-What is not done is [Phase 12](ROADMAP.md), the one phase left in the first
-two tiers: a Neon project, a Vercel account and an uptime monitor. It needs
-accounts and credentials rather than code, so everything that could be built
-without them was built first. The design is in
-[docs/12-deployment.md](docs/12-deployment.md).
+Every push runs [`ci`](.github/workflows/ci.yml): Python tests against a real
+PostgreSQL with an 80% coverage floor, a dependency audit, the web app, and an
+API contract check.
+
+Three things only the real deployment found, each fixed and written up in its
+commit: the first ingest would have loaded an empty database and reported
+success (now a `bootstrap` run); the static CSP blanked every page in a
+browser while curl saw it whole (now a per-request nonce, `web/middleware.ts`);
+and GitHub had already disabled the nightly schedule for 60 days of
+inactivity, exactly as [`ingest.yml`](.github/workflows/ingest.yml) warned.
 
 ## Limitations, stated plainly
 
@@ -257,8 +261,9 @@ without them was built first. The design is in
 - **Small sample.** Nine companies cannot validate a factor or a strategy; the
   research layer proves the pipeline, not an edge.
 - **No email.** Nothing is wired to a provider, so magic-link sign-in and alerts
-  are built but cannot deliver.
-- **Not deployed**, and maintained by one person.
+  are built but cannot deliver. The public screener needs neither.
+- **Maintained by one person**, on free tiers with their cold starts: the first
+  request after a quiet spell waits a second or so for Neon to wake.
 - **No moat.** See [How this compares](#how-this-compares).
 
 Known limitations are also listed per phase in the docs rather than summarised
@@ -266,9 +271,9 @@ optimistically.
 
 ## Roadmap
 
-1. **Phase 12 — free-tier deployment:** Neon Postgres, Vercel, GitHub Actions
-   cron, and an uptime monitor on `/api/v1/health`. Exit criteria are in
-   [ROADMAP.md](ROADMAP.md).
+1. **Phase 12 — close out:** an external uptime monitor on `/api/v1/health`,
+   the first unattended cron run confirmed, and the deliberate staleness test.
+   Exit criteria are in [ROADMAP.md](ROADMAP.md).
 2. **Tier 3:** performance engineering with before-and-after benchmarks
    (phase 19), a rehearsed scale path past the free-tier ceilings (20), a
    private per-user broker path, the only legal way to offer live and personal

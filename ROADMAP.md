@@ -173,11 +173,14 @@ where the wedge becomes visible to a user rather than a property of the store.
 **Exit:** A stranger can screen the universe and read a company page without
 being told how, and can see where every number came from.
 
-### Phase 12 — Free-tier deployment · **IN PROGRESS** · **MVP MILESTONE**
-*Design, connection topology and setup script done —
-[docs/12-deployment.md](docs/12-deployment.md). What remains needs a Neon
-project and a Vercel account, which are the only parts of this project that
-cannot be written down here.*
+### Phase 12 — Free-tier deployment · **LIVE, EXIT CHECKS PENDING** · **MVP MILESTONE**
+*Deployed 2026-12-17: [investment-intelligence-one-ivory.vercel.app](https://investment-intelligence-one-ivory.vercel.app). Exit status:
+reachable by a stranger **met**; monthly cost zero **met** (Neon Free, Vercel
+Hobby, public-repo Actions); scheduled ingestion in the deployed environment
+**half met** (bootstrap and incremental ran there via `workflow_dispatch`;
+first unattended cron run still to confirm); scheduler-did-not-fire detected
+**not yet** (needs the external uptime monitor, then the backdating test).
+Design: [docs/12-deployment.md](docs/12-deployment.md).*
 **Build:** Public hosting, scheduled job execution, managed database, domain.
 **Why:** A project that only runs locally is not a product, and free-tier
 deployment has its own failure modes — sleeping databases, schedulers that
