@@ -191,7 +191,18 @@ These cannot be scripted from here and need the repository owner:
 5. Point a free uptime monitor at `/api/v1/health`.
 
 Everything else — migrations, seeding, the first backfill — runs from the
-`ingest` workflow via `workflow_dispatch`.
+`ingest` workflow via `workflow_dispatch` **with the `bootstrap` box ticked**,
+once. (Until 2026-12-17 the workflow ran only migrations and the incremental
+job, so a first run against a fresh database would have checked zero
+instruments and reported success. Found while preparing the real deployment.)
+
+Order matters, because `neon_setup.sql` grants on tables the migrations create:
+
+1. Neon project created; direct URL saved as the `DATABASE_URL` Actions secret.
+2. Run `ingest` with `bootstrap` ticked. Migrations, seed, backfill, sectors, schedule.
+3. Run `scripts/neon_setup.sql` locally against the direct URL to create `ii_web`.
+4. Build the pooled URL with `ii_web` and its password; set it on Vercel.
+5. Deploy on Vercel with root directory `web/`.
 
 ---
 

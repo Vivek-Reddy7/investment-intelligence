@@ -10,7 +10,7 @@ privilege checks as connecting as that role would.
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import psycopg
@@ -107,9 +107,20 @@ def test_default_as_of_excludes_facts_stamped_in_the_future(conn, seeded):
     ingest. Worth an explicit test so the behaviour is intended rather than
     incidental.
     """
+    # The fixture's own fact was stamped 2026-10-14, which was in the future
+    # when this was written and is in the past now -- so the test started
+    # failing on the calendar, not on the code. Stamp a fact relative to the
+    # real clock instead, so "in the future" stays true.
+    instrument, source, filing = seeded
+    future = datetime.now(timezone.utc) + timedelta(days=3650)
+    add_fact(conn, instrument, source, filing, line_item="REVENUE", value=2000,
+             fiscal_year=2026, period_type="Q3", known_from=future)
     with conn.cursor() as cur:
-        cur.execute("SELECT count(*) FROM facts_as_of()")
+        cur.execute("SELECT count(*) FROM facts_as_of() WHERE period_type = 'Q3'")
         assert cur.fetchone()[0] == 0
+        cur.execute("SELECT count(*) FROM facts_as_of(%s) WHERE period_type = 'Q3'",
+                    (future + timedelta(days=1),))
+        assert cur.fetchone()[0] == 1
 
 
 def test_app_role_cannot_insert_facts(conn, seeded):

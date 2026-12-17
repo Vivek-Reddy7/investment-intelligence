@@ -29,7 +29,12 @@ on:
     # 02:30 UTC daily — comfortably after any US market close, and away from
     # the top of the hour where GitHub's queue is busiest.
     - cron: "30 2 * * *"
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      bootstrap:
+        description: "First run against a fresh database: seed companies, backfill history, fetch sectors, declare the schedule"
+        type: boolean
+        default: false
 
 concurrency:
   # Never two cycles at once. The writes are idempotent so overlap would be
@@ -87,6 +92,19 @@ jobs:
           with connect() as c:
               applied = migrate(c); c.commit()
               print('applied:', applied or 'nothing pending')"
+
+      # A fresh Neon database has the schema (migrations above) and nothing
+      # else. Without this, the first incremental run checks zero instruments,
+      # reports success, and `health` fails with "no jobs are scheduled" --
+      # a green ingestion over an empty store. Every command here is
+      # idempotent, so ticking the box twice is harmless, just slow.
+      - name: Bootstrap (first run only)
+        if: steps.configured.outputs.ready == 'true' && inputs.bootstrap
+        run: |
+          PYTHONPATH=src python -m investment_intelligence.cli seed
+          PYTHONPATH=src python -m investment_intelligence.cli backfill
+          PYTHONPATH=src python -m investment_intelligence.cli sectors
+          PYTHONPATH=src python -m investment_intelligence.cli schedule
 
       - name: Incremental ingestion
         if: steps.configured.outputs.ready == 'true'

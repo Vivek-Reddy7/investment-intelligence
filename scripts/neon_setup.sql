@@ -4,8 +4,14 @@
 -- connection string (not the -pooler one) and the owner role:
 --
 --   psql "$NEON_DIRECT_URL" -v ON_ERROR_STOP=1 \
---        -v web_password="$(openssl rand -base64 24)" \
+--        -v web_password="$WEB_PW" \
 --        -f scripts/neon_setup.sql
+--
+-- Generate the password into a shell variable FIRST, so you can still read it
+-- afterwards to build the Vercel URL. Hex, not base64: base64 can contain
+-- '/', '+' and '=', which break a connection-string URL unless escaped.
+--
+--   WEB_PW="$(openssl rand -hex 24)"
 --
 -- Run `migrate` FIRST -- via the ingest workflow, or locally against the Neon
 -- URL. The grants below reference tables the migrations create, and ii_app
@@ -26,7 +32,7 @@
 
 \if :{?web_password}
 \else
-  \echo 'ERROR: pass -v web_password=... (e.g. from `openssl rand -base64 24`)'
+  \echo 'ERROR: pass -v web_password=... (e.g. from `openssl rand -hex 24`)'
   \quit
 \endif
 
