@@ -1,7 +1,7 @@
 /**
  * Security headers and build configuration.
  *
- * The CSP is worth reading. This app serves financial figures with clickable
+ * The CSP (now in middleware.ts) is worth reading. This app serves financial figures with clickable
  * provenance to sec.gov, and the realistic injection risk is a stored value —
  * a company name, a rejection reason, a user's watchlist note — rendering as
  * markup. React escapes by default, so CSP is the second layer: even if
@@ -11,27 +11,13 @@
  * style attributes. It is deliberately NOT present for scripts.
  */
 
-const csp = [
-  "default-src 'self'",
-  // No third-party scripts at all. There is no analytics, no tag manager and
-  // no font CDN, which is why this can be strict.
-  "script-src 'self'",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data:",
-  "font-src 'self'",
-  // The app talks only to itself. Provenance links are navigations, not
-  // fetches, so sec.gov does not belong here.
-  "connect-src 'self'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-  "base-uri 'none'",
-  "object-src 'none'",
-  "upgrade-insecure-requests",
-].join("; ");
+// The Content-Security-Policy is NOT set here any more. It needs a fresh
+// nonce per request, which a static header cannot carry -- see
+// middleware.ts for the policy and for how the static version broke the
+// first deployment.
 
 const headers = [
-  { key: "Content-Security-Policy", value: csp },
-  // Clickjacking. `frame-ancestors` above is the modern control; this is the
+  // Clickjacking. `frame-ancestors` in the CSP is the modern control; this is the
   // fallback for anything that does not honour CSP.
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },

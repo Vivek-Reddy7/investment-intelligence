@@ -38,7 +38,7 @@ password anywhere.
 | 6 | **Login email flooding at a third party** | Rate limited per address (5/hour) *and* per client (10/hour) | mig. 021 |
 | 7 | **DoS via expensive historical screens** | Rate limited 60 per 10 minutes per client. See §3 | mig. 021 |
 | 8 | Account enumeration via sign-in | Every failure returns an identical message; `begin_login` neither checks nor creates an account. A test asserts the expired and unknown messages are byte-identical | `auth.py` |
-| 9 | Session theft via XSS | `httpOnly` cookie, plus a CSP with no `unsafe-inline` for scripts and no third-party script origin at all | `session.ts`, `next.config.mjs` |
+| 9 | Session theft via XSS | `httpOnly` cookie, plus a nonce-based CSP with no `unsafe-inline` for scripts and no third-party script origin at all | `session.ts`, `middleware.ts` (per-request nonce) |
 | 10 | CSRF | `sameSite=lax`, and no state-changing `GET` endpoint | `session.ts` |
 | 11 | Stolen database yields sessions | Only SHA-256 digests stored, looked up *by* digest so no candidate value reaches application code | `auth.py` |
 | 12 | Timing attack on token comparison | Lookup by hash inside an index; no byte-wise comparison in Python | `auth.py` |
