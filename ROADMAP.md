@@ -177,8 +177,8 @@ being told how, and can see where every number came from.
 *Deployed 2026-12-17: [investment-intelligence-one-ivory.vercel.app](https://investment-intelligence-one-ivory.vercel.app). Exit status:
 reachable by a stranger **met**; monthly cost zero **met** (Neon Free, Vercel
 Hobby, public-repo Actions); scheduled ingestion in the deployed environment
-**half met** (bootstrap and incremental ran there via `workflow_dispatch`;
-first unattended cron run still to confirm); scheduler-did-not-fire detected
+**met** (first unattended cron run succeeded 2026-12-18; GitHub started it
+08:32 UTC for a 02:30 schedule, a 6-hour delay well inside the 3-day limit); scheduler-did-not-fire detected
 **not yet** (needs the external uptime monitor, then the backdating test).
 Design: [docs/12-deployment.md](docs/12-deployment.md).*
 **Build:** Public hosting, scheduled job execution, managed database, domain.
