@@ -79,6 +79,18 @@ console.log("\n/api/v1/screen — an as-of date before anything was filed");
   check("returns nothing, rather than today's answer", body?.data?.length === 0);
 }
 
+console.log("\n/api/v1/screen — limit");
+{
+  const path = "/api/v1/screen?fy=2019&currency=USD&c=NET_MARGIN:gte:-100";
+  const all = (await get(path)).body.data;
+  const { status, body } = await get(`${path}&limit=1`);
+  check("200", status === 200, `got ${status}`);
+  check("limit=1 returns one company", body?.data?.length === 1);
+  check("that company keeps every metric",
+    Object.keys(body?.data?.[0]?.metrics ?? {}).length ===
+    Object.keys(all[0].metrics).length);
+}
+
 console.log("\n/api/v1/explain");
 {
   const screen = await get("/api/v1/screen?fy=2019&currency=USD&c=NET_MARGIN:gte:0.10");
@@ -125,6 +137,11 @@ console.log("\nbad input is refused");
     ["no criteria", "/api/v1/screen?fy=2019", 400],
     ["non-numeric fiscal year", "/api/v1/screen?fy=abc&c=ROE:gte:1", 400],
     ["non-numeric fact id", "/api/v1/explain?facts=1%3Bdrop", 400],
+    ["non-numeric limit", "/api/v1/screen?fy=2019&c=ROE:gte:1&limit=abc", 400],
+    ["negative limit", "/api/v1/screen?fy=2019&c=ROE:gte:1&limit=-1", 400],
+    ["unreadable as_of", "/api/v1/screen?fy=2019&c=ROE:gte:1&as_of=notadate", 400],
+    ["impossible as_of", "/api/v1/screen?fy=2019&c=ROE:gte:1&as_of=2020-02-30", 400],
+    ["unreadable company as_of", "/api/v1/company/1?as_of=notadate", 400],
   ]) {
     const { status, body } = await get(path);
     check(`${name} -> ${expected}`, status === expected, `got ${status}`);

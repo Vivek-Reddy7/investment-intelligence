@@ -147,18 +147,25 @@ def screen(
     sql = f"""
         WITH u AS (
             SELECT instrument_id FROM universe_as_of(%(universe_on)s, {'%(as_of)s' if historical else 'now()'})
+        ),
+        -- The limit is on COMPANIES, so it is applied here. Each company has
+        -- one row per metric below; limiting those would cut a company in half.
+        matched AS (
+            SELECT u.instrument_id
+            FROM   u
+            WHERE  {' AND '.join(conditions)}
+            ORDER  BY u.instrument_id
+            LIMIT  %(limit)s
         )
         SELECT u.instrument_id,
                m.fiscal_year, m.currency, m.metric_code, m.value, m.inputs
-        FROM   u
+        FROM   matched u
         JOIN   {metric_source} m ON m.instrument_id = u.instrument_id
-        WHERE  {' AND '.join(conditions)}
-          AND  m.basis       = %(basis)s
+        WHERE  m.basis       = %(basis)s
           AND  m.fiscal_year = %(fiscal_year)s
           AND  m.period_type = %(period_type)s
           AND  m.currency    = %(currency)s
         ORDER  BY u.instrument_id, m.metric_code
-        LIMIT  %(limit)s
     """
 
     with conn.cursor() as cur:

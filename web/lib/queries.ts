@@ -56,6 +56,30 @@ const OPERATORS: Record<string, string> = {
 
 export class BadRequest extends Error {}
 
+/** `limit` from a request: absent means 200, anything above 500 is 500. */
+export function parseLimit(raw: string | null): number {
+  if (raw === null) return 200;
+  if (!/^\d+$/.test(raw) || Number(raw) < 1) {
+    throw new BadRequest(`limit must be a positive integer, got ${raw}`);
+  }
+  return Math.min(Number(raw), 500);
+}
+
+/** `as_of` from a request: absent or empty means now. */
+export function parseAsOf(raw: string | null): string | null {
+  if (!raw) return null;
+  const shape = /^(\d{4}-\d{2}-\d{2})(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/;
+  const day = shape.exec(raw)?.[1];
+  // The round trip catches 2020-02-30, which Date silently rolls into March.
+  const midnight = new Date(`${day}T00:00:00Z`);
+  if (!day || Number.isNaN(midnight.getTime()) ||
+      midnight.toISOString().slice(0, 10) !== day ||
+      Number.isNaN(Date.parse(raw))) {
+    throw new BadRequest(`as_of must be a date like 2020-06-30, got ${raw}`);
+  }
+  return raw;
+}
+
 /**
  * Data freshness, from the ingestion run log.
  *
@@ -272,18 +296,25 @@ export async function screen(opts: {
   });
 
   const { rows } = await pool.query(`
-    WITH u AS (SELECT instrument_id FROM universe_as_of(${on}, ${universeAsOf}))
+    WITH u AS (SELECT instrument_id FROM universe_as_of(${on}, ${universeAsOf})),
+    -- The limit is on COMPANIES, so it is applied here. Each company has one
+    -- row per metric below; limiting those would cut a company in half.
+    matched AS (
+      SELECT u.instrument_id
+      FROM   u
+      WHERE  ${conditions.join(" AND ")}
+      ORDER  BY u.instrument_id
+      LIMIT  $6
+    )
     SELECT u.instrument_id,
            (SELECT value FROM instrument_external_ids
              WHERE instrument_id = u.instrument_id AND scheme = 'US_TICKER') AS ticker,
            m.fiscal_year, m.currency, m.metric_code, m.value::text AS value, m.inputs
-    FROM   u
+    FROM   matched u
     JOIN   ${source} m ON m.instrument_id = u.instrument_id
-    WHERE  ${conditions.join(" AND ")}
-      AND  m.basis = $2 AND m.fiscal_year = $3
+    WHERE  m.basis = $2 AND m.fiscal_year = $3
       AND  m.period_type = $4 AND m.currency = $5
     ORDER  BY u.instrument_id, m.metric_code
-    LIMIT  $6
   `, params);
 
   const byInstrument = new Map<number, ScreenRow>();

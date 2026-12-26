@@ -341,6 +341,25 @@ def test_a_screen_result_carries_provenance(conn, solid):
 # Input validation — a screen is user input reaching a WHERE clause
 # ---------------------------------------------------------------------------
 
+def test_limit_counts_companies_and_never_cuts_a_company_in_half(conn, source, solid):
+    """Each company has several metric rows, so a LIMIT on the joined rows
+    returned fewer companies than asked for and dropped metrics from the last."""
+    second = _company(conn, source, "INE000SOLID2")
+    _report(conn, second, source, known=BEFORE, ref="solid2-fy26",
+            revenue=1000, net_profit=100, total_assets=1000, total_equity=500,
+            profit_before_tax=130, tax_expense=30, cf_operating=120)
+    refresh(conn)
+    everything = screen(conn, PROFITABLE, fiscal_year=FY)
+    assert len(everything) == 2
+
+    for limit, expected in ((1, 1), (2, 2)):
+        found = screen(conn, PROFITABLE, fiscal_year=FY, limit=limit)
+        assert len(found) == expected
+        for result in found:
+            full = next(r for r in everything if r.instrument_id == result.instrument_id)
+            assert result.values == full.values
+
+
 def test_an_unknown_operator_is_refused():
     with pytest.raises(InvalidCriterion, match="operator"):
         Criterion("ROE", "; DROP TABLE financial_facts; --", Decimal("1"))

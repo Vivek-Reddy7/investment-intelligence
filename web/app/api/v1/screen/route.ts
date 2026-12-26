@@ -1,4 +1,4 @@
-import { screen, BadRequest } from "@/lib/queries";
+import { screen, BadRequest, parseAsOf, parseLimit } from "@/lib/queries";
 import { fail, ok } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
@@ -23,13 +23,13 @@ export async function GET(request: Request) {
       return { metric, op, value };
     });
 
-    const asOf = q.get("as_of");
+    const asOf = parseAsOf(q.get("as_of"));
     const rows = await screen({
       criteria, fiscalYear: fy,
       currency: q.get("currency") ?? "USD",
-      asOf: asOf || null,
-      limit: Math.min(Number(q.get("limit") ?? 200), 500),
+      asOf,
+      limit: parseLimit(q.get("limit")),
     });
-    return ok(rows, { as_of: asOf || null, historical: Boolean(asOf), matched: rows.length });
+    return ok(rows, { as_of: asOf, historical: Boolean(asOf), matched: rows.length });
   } catch (err) { return fail(err); }
 }
