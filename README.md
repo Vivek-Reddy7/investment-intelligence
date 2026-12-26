@@ -199,7 +199,8 @@ to prove the pipeline end to end and to make the lookahead question concrete.
 ## Documentation
 
 The phase documents are written before the code and record what was decided
-and why — including what turned out to be wrong.
+and why — including what turned out to be wrong. The two design documents
+(HLD and LLD) were written afterwards and describe the system as built.
 
 | | |
 |---|---|
@@ -221,6 +222,8 @@ and why — including what turned out to be wrong.
 | [17 Data quality](docs/17-data-quality.md) | Accounting-identity checks, and what they found |
 | [18 Documentation](docs/18-documentation.md) | Verifying the docs by running them from clean |
 | [18 Runbook](docs/18-runbook.md) | What to do when something breaks |
+| [High-level design](docs/hld.md) | The built system on one page: components, decisions, failure handling |
+| [Low-level design](docs/lld.md) | Tables, the ingestion sequence, the key queries, known issues |
 | [Project analysis](docs/project-analysis.md) | Novelty rating, build-vs-contribute, a harsh stress test, and a staged roadmap with gate questions |
 | [API reference](docs/api-reference.md) | The five endpoints |
 | [Backlog](docs/backlog.md) | Noticed mid-phase, deliberately not done yet |
